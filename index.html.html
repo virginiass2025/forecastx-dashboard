@@ -1,0 +1,1241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ForecastX · Prediction Market Platform Intelligence · v4.0</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Mono:wght@400;500;600&family=Karla:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ── ROOT TOKENS ─────────────────────────────────────────── */
+:root {
+  --bg:       #f4f5f7;
+  --surface:  #ffffff;
+  --surface2: #f9fafb;
+  --border:   #e4e7ed;
+  --border2:  #d1d5de;
+  --ink1:     #111318;
+  --ink2:     #3d4455;
+  --ink3:     #7a8194;
+  --ink4:     #b0b7c8;
+
+  --navy:     #0f1a2e;
+  --navy2:    #192540;
+
+  --cb:       #1652f0;   /* Coinbase */
+  --rh:       #006d2b;   /* Robinhood */
+  --hl:       #5b21b6;   /* Hyperliquid */
+
+  --v-green:  #0a6644;  /* VERIFIED */
+  --v-green-bg:#ecfdf5;
+  --v-green-bd:#a7f3d0;
+
+  --d-amber:  #92400e;  /* DERIVED */
+  --d-amber-bg:#fffbeb;
+  --d-amber-bd:#fcd34d;
+
+  --a-blue:   #1e40af;  /* ANALYTICAL */
+  --a-blue-bg:#eff6ff;
+  --a-blue-bd:#bfdbfe;
+
+  /* confidence levels removed — simplified to VERIFIED / DERIVED / ANALYTICAL */
+
+  --shadow-xs: 0 1px 2px rgba(0,0,0,.05);
+  --shadow-sm: 0 1px 4px rgba(0,0,0,.07), 0 1px 2px rgba(0,0,0,.04);
+  --shadow-md: 0 4px 12px rgba(0,0,0,.08), 0 2px 4px rgba(0,0,0,.05);
+}
+
+/* ── RESET ───────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; font-size: 14px; }
+body { background: var(--bg); color: var(--ink1); font-family: 'Karla', sans-serif; line-height: 1.6; min-height: 100vh; }
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+::-webkit-scrollbar-track { background: transparent; }
+
+/* ── LAYOUT ──────────────────────────────────────────────── */
+.shell   { display: flex; min-height: 100vh; }
+.sidebar { width: 230px; min-width: 230px; background: var(--navy); border-right: 1px solid rgba(255,255,255,.06); display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; overflow-y: auto; z-index: 10; }
+.main    { flex: 1; min-width: 0; }
+.content { max-width: 1160px; margin: 0 auto; padding: 32px 36px 60px; }
+
+/* ── SIDEBAR ─────────────────────────────────────────────── */
+.sb-logo { padding: 24px 20px 18px; border-bottom: 1px solid rgba(255,255,255,.07); }
+.sb-wordmark { font-family: 'Libre Baskerville', serif; font-size: 16px; color: #fff; letter-spacing: -.3px; }
+.sb-wordmark em { font-style: italic; color: rgba(255,255,255,.55); }
+.sb-tagline { font-family: 'IBM Plex Mono', monospace; font-size: 8.5px; color: rgba(255,255,255,.28); letter-spacing: 1.8px; text-transform: uppercase; margin-top: 4px; }
+.sb-group { font-family: 'IBM Plex Mono', monospace; font-size: 8px; letter-spacing: 2px; text-transform: uppercase; color: rgba(255,255,255,.2); padding: 16px 20px 5px; }
+.nav-link { display: flex; align-items: center; gap: 9px; padding: 7px 20px; color: rgba(255,255,255,.42); font-size: 12.5px; font-weight: 400; cursor: pointer; border-left: 2px solid transparent; transition: all .14s; user-select: none; }
+.nav-link:hover { color: rgba(255,255,255,.78); background: rgba(255,255,255,.04); }
+.nav-link.active { color: #fff; border-left-color: #4d9fff; background: rgba(77,159,255,.1); }
+.nav-pip { width: 5px; height: 5px; border-radius: 50%; background: currentColor; opacity: .4; flex-shrink: 0; }
+.nav-link.active .nav-pip { opacity: 1; }
+.sb-platforms { padding: 10px 20px 14px; border-top: 1px solid rgba(255,255,255,.06); margin-top: auto; }
+.plt-item { display: flex; align-items: center; gap: 8px; padding: 5px 0; font-size: 11.5px; color: rgba(255,255,255,.38); }
+.plt-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+.sb-footer { padding: 12px 20px; border-top: 1px solid rgba(255,255,255,.06); }
+.sb-meta { font-family: 'IBM Plex Mono', monospace; font-size: 8.5px; color: rgba(255,255,255,.2); line-height: 2; }
+.live-pulse { width: 6px; height: 6px; border-radius: 50%; background: #22c55e; display: inline-block; margin-right: 4px; animation: pulse 2s infinite; }
+@keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .2; } }
+
+/* ── PAGE HEADER ─────────────────────────────────────────── */
+.page-hdr { background: var(--navy); padding: 30px 36px 26px; }
+.hdr-eyebrow { font-family: 'IBM Plex Mono', monospace; font-size: 9px; letter-spacing: 2.5px; text-transform: uppercase; color: rgba(77,159,255,.8); margin-bottom: 9px; }
+.hdr-title { font-family: 'Libre Baskerville', serif; font-size: 22px; color: #fff; font-weight: 700; line-height: 1.28; max-width: 680px; }
+.hdr-sub { font-size: 13px; color: rgba(255,255,255,.45); margin-top: 8px; max-width: 660px; line-height: 1.7; font-weight: 300; }
+.hdr-chips { display: flex; gap: 7px; margin-top: 14px; flex-wrap: wrap; }
+.chip { font-family: 'IBM Plex Mono', monospace; font-size: 8.5px; color: rgba(255,255,255,.3); background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.1); border-radius: 3px; padding: 3px 9px; letter-spacing: .5px; }
+.chip.chip-warn { color: #fbbf24; border-color: rgba(251,191,36,.3); background: rgba(251,191,36,.06); }
+
+/* ── ACCURACY BANNER ─────────────────────────────────────── */
+.accuracy-banner { background: #fffbeb; border: 1px solid #fcd34d; border-left: 3px solid #f59e0b; border-radius: 6px; padding: 11px 16px; font-size: 12px; color: var(--ink2); display: flex; gap: 10px; align-items: flex-start; margin-bottom: 22px; }
+.acc-icon { font-size: 15px; flex-shrink: 0; line-height: 1.4; }
+.acc-body strong { color: #92400e; }
+
+/* ── SECTION HEADER ──────────────────────────────────────── */
+.section { margin-bottom: 42px; }
+.sec-hdr { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+.sec-title { font-family: 'Libre Baskerville', serif; font-size: 14px; font-weight: 700; white-space: nowrap; color: var(--ink1); }
+.sec-rule { flex: 1; height: 1px; background: var(--border); }
+.sec-tag { font-family: 'IBM Plex Mono', monospace; font-size: 8.5px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--ink4); white-space: nowrap; }
+
+/* ── DATA TIER BADGES ────────────────────────────────────── */
+.tier { display: inline-flex; align-items: center; gap: 4px; font-family: 'IBM Plex Mono', monospace; font-size: 8px; padding: 2px 6px; border-radius: 3px; border: 1px solid; letter-spacing: .5px; font-weight: 600; text-transform: uppercase; }
+.tier-v { color: var(--v-green); background: var(--v-green-bg); border-color: var(--v-green-bd); }
+.tier-d { color: var(--d-amber); background: var(--d-amber-bg); border-color: var(--d-amber-bd); }
+.tier-a { color: var(--a-blue);  background: var(--a-blue-bg);  border-color: var(--a-blue-bd);  }
+
+/* confidence badge classes removed */
+
+/* ── INLINE SOURCE DISPLAY ───────────────────────────────── */
+.dim-src-line { font-family: 'IBM Plex Mono', monospace; font-size: 7.5px; color: var(--ink4); margin-top: 3px; line-height: 1.45; display: flex; align-items: flex-start; gap: 4px; flex-wrap: wrap; }
+.mrow-src { font-family: 'IBM Plex Mono', monospace; font-size: 7.5px; color: var(--ink4); margin-top: 2px; line-height: 1.4; }
+
+/* ── TOOLTIP ─────────────────────────────────────────────── */
+.tip-wrap { position: relative; display: inline-block; }
+.tip-wrap .tip { visibility: hidden; opacity: 0; position: absolute; z-index: 100; bottom: calc(100% + 7px); left: 50%; transform: translateX(-50%); background: var(--navy); color: rgba(255,255,255,.88); font-family: 'IBM Plex Mono', monospace; font-size: 10px; line-height: 1.55; padding: 9px 12px; border-radius: 5px; width: 260px; pointer-events: none; transition: opacity .15s; box-shadow: 0 4px 14px rgba(0,0,0,.25); white-space: normal; }
+.tip-wrap .tip::after { content: ''; position: absolute; top: 100%; left: 50%; transform: translateX(-50%); border: 5px solid transparent; border-top-color: var(--navy); }
+.tip-wrap:hover .tip { visibility: visible; opacity: 1; }
+.tip-src { color: rgba(77,159,255,.8); font-size: 9px; margin-top: 5px; display: block; }
+.tip-conf { margin-top: 4px; display: block; }
+
+/* ── KICKER STATS ────────────────────────────────────────── */
+.kicker-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 16px; }
+.kicker { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 18px 20px; box-shadow: var(--shadow-xs); }
+.kicker-top { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 6px; }
+.kicker-val { font-family: 'Libre Baskerville', serif; font-size: 30px; font-weight: 700; line-height: 1; letter-spacing: -.5px; }
+.kicker-lbl { font-size: 12px; color: var(--ink2); margin-top: 2px; font-weight: 500; }
+.kicker-note { font-family: 'IBM Plex Mono', monospace; font-size: 9px; color: var(--ink3); margin-top: 3px; }
+
+/* ── THESIS CARD ─────────────────────────────────────────── */
+.thesis { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 24px 26px; box-shadow: var(--shadow-xs); }
+.thesis-label { font-family: 'IBM Plex Mono', monospace; font-size: 8.5px; letter-spacing: 2px; text-transform: uppercase; color: var(--cb); margin-bottom: 10px; }
+.thesis-body { font-size: 13px; color: var(--ink2); line-height: 1.8; font-weight: 300; }
+.thesis-body strong { color: var(--ink1); font-weight: 600; }
+.thesis-body em { font-style: italic; }
+.verdict-row { display: flex; gap: 10px; margin-top: 18px; flex-wrap: wrap; }
+.verdict-chip { display: flex; align-items: center; gap: 10px; background: var(--bg); border: 1px solid var(--border); border-radius: 7px; padding: 10px 14px; }
+.v-rank { font-family: 'Libre Baskerville', serif; font-size: 22px; font-weight: 700; line-height: 1; }
+.v-name { font-size: 13px; font-weight: 600; }
+.v-sub  { font-family: 'IBM Plex Mono', monospace; font-size: 9.5px; color: var(--ink3); }
+
+/* ── SCORECARDS ──────────────────────────────────────────── */
+.sc-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.sc { background: var(--surface); border: 1px solid var(--border); border-radius: 9px; overflow: hidden; box-shadow: var(--shadow-xs); transition: box-shadow .2s; }
+.sc:hover { box-shadow: var(--shadow-md); }
+.sc-topbar { height: 3px; }
+.sc-body { padding: 20px 20px 16px; }
+.sc-name { font-family: 'Libre Baskerville', serif; font-size: 16px; font-weight: 700; }
+.sc-type { font-family: 'IBM Plex Mono', monospace; font-size: 8.5px; color: var(--ink3); letter-spacing: 1.5px; text-transform: uppercase; margin-top: 2px; margin-bottom: 10px; }
+.sc-benchmark { font-size: 10.5px; color: var(--ink3); font-style: italic; background: #f8f9fb; border: 1px solid var(--border); border-radius: 4px; padding: 5px 9px; margin-bottom: 12px; line-height: 1.45; }
+.sc-score-row { display: flex; align-items: flex-end; gap: 6px; margin-bottom: 14px; }
+.sc-score-big { font-family: 'Libre Baskerville', serif; font-size: 46px; font-weight: 700; line-height: 1; letter-spacing: -2px; }
+.sc-score-den { font-family: 'IBM Plex Mono', monospace; font-size: 14px; color: var(--ink3); margin-bottom: 5px; }
+.sc-grade { font-family: 'IBM Plex Mono', monospace; font-size: 10px; font-weight: 600; padding: 3px 7px; border-radius: 4px; margin-bottom: 4px; }
+.sc-dims { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--border); padding-top: 14px; margin-top: 2px; }
+.dim-row { display: flex; flex-direction: column; gap: 3px; }
+.dim-hdr { display: flex; justify-content: space-between; align-items: center; }
+.dim-label { font-size: 11px; color: var(--ink2); }
+.dim-score { font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 600; }
+.dim-track { height: 3px; background: var(--border); border-radius: 2px; overflow: hidden; }
+.dim-fill  { height: 100%; border-radius: 2px; }
+.sc-footnote { font-family: 'IBM Plex Mono', monospace; font-size: 8.5px; color: var(--ink4); margin-top: 10px; font-style: italic; }
+.sc-badges { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
+.badge { font-family: 'IBM Plex Mono', monospace; font-size: 8.5px; padding: 2px 7px; border-radius: 3px; border: 1px solid; }
+
+/* ── CHARTS ──────────────────────────────────────────────── */
+.chart-2col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+.chart-card { background: var(--surface); border: 1px solid var(--border); border-radius: 9px; padding: 20px 22px; box-shadow: var(--shadow-xs); }
+.card-title { font-family: 'Libre Baskerville', serif; font-size: 13px; font-weight: 700; color: var(--ink1); margin-bottom: 2px; }
+.card-sub { font-family: 'IBM Plex Mono', monospace; font-size: 8.5px; color: var(--ink4); margin-bottom: 14px; }
+.bar-chart { display: flex; flex-direction: column; gap: 11px; }
+.bc-row { display: flex; align-items: center; gap: 10px; }
+.bc-label { font-size: 12px; color: var(--ink2); min-width: 92px; font-weight: 500; }
+.bc-track { flex: 1; height: 24px; background: var(--bg); border: 1px solid var(--border); border-radius: 4px; overflow: hidden; }
+.bc-fill  { height: 100%; display: flex; align-items: center; padding-left: 9px; font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 600; color: #fff; border-radius: 3px; }
+.radar-legend { display: flex; gap: 16px; justify-content: center; margin-top: 10px; flex-wrap: wrap; }
+.rl-item { display: flex; align-items: center; gap: 6px; font-family: 'IBM Plex Mono', monospace; font-size: 9.5px; color: var(--ink2); }
+.rl-swatch { width: 14px; height: 2px; border-radius: 1px; }
+
+/* ── COMPARISON TABLE ────────────────────────────────────── */
+.tbl-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: 9px; overflow-x: auto; box-shadow: var(--shadow-xs); }
+table { width: 100%; border-collapse: collapse; }
+thead tr { background: var(--surface2); border-bottom: 2px solid var(--border2); }
+th { font-family: 'IBM Plex Mono', monospace; font-size: 8.5px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--ink3); padding: 11px 13px; text-align: left; white-space: nowrap; cursor: pointer; user-select: none; }
+th:hover { color: var(--ink2); }
+th.sort-asc::after  { content: ' ↑'; }
+th.sort-desc::after { content: ' ↓'; }
+tbody tr { border-bottom: 1px solid var(--border); transition: background .1s; }
+tbody tr:hover { background: var(--surface2); }
+td { padding: 10px 13px; font-size: 12px; color: var(--ink2); vertical-align: middle; }
+td:first-child { color: var(--ink1); font-weight: 600; font-size: 13px; }
+.td-mono { font-family: 'IBM Plex Mono', monospace; font-size: 11px; }
+.pill { display: inline-block; font-family: 'IBM Plex Mono', monospace; font-size: 8.5px; padding: 2px 8px; border-radius: 20px; border: 1px solid; white-space: nowrap; }
+.pill-g { color: #065f46; border-color: #a7f3d0; background: #ecfdf5; }
+.pill-r { color: #991b1b; border-color: #fca5a5; background: #fef2f2; }
+.pill-a { color: #92400e; border-color: #fcd34d; background: #fffbeb; }
+.pill-b { color: #1e40af; border-color: #bfdbfe; background: #eff6ff; }
+.tbl-note { font-family: 'IBM Plex Mono', monospace; font-size: 9px; color: var(--ink3); padding: 11px 14px; border-top: 1px solid var(--border); background: var(--surface2); line-height: 1.7; }
+
+/* ── HEATMAP ─────────────────────────────────────────────── */
+.hm-card { background: var(--surface); border: 1px solid var(--border); border-radius: 9px; padding: 22px; box-shadow: var(--shadow-xs); overflow-x: auto; }
+.hm-scope { font-family: 'IBM Plex Mono', monospace; font-size: 9px; color: var(--ink3); line-height: 1.6; margin-bottom: 16px; background: var(--surface2); border: 1px solid var(--border); border-radius: 5px; padding: 9px 12px; }
+.hm-scope strong { color: var(--ink2); }
+.hm-tbl { width: 100%; border-collapse: separate; border-spacing: 3px; }
+.hm-th-blank { width: 150px; }
+.hm-th { font-family: 'IBM Plex Mono', monospace; font-size: 9px; font-weight: 600; letter-spacing: 1px; text-align: center; padding: 4px 8px; }
+.hm-row-lbl { font-size: 11.5px; color: var(--ink2); font-weight: 500; padding: 3px 8px 3px 0; white-space: nowrap; }
+.hm-cell { height: 38px; min-width: 90px; border-radius: 5px; text-align: center; vertical-align: middle; cursor: default; position: relative; transition: filter .15s; }
+.hm-cell:hover { filter: brightness(.93); z-index: 2; }
+.hm-cell-inner { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; gap: 1px; }
+.hm-score { font-family: 'Libre Baskerville', serif; font-size: 15px; font-weight: 700; line-height: 1; }
+/* .hm-conf-dot removed */
+.hm-legend { display: flex; gap: 16px; align-items: center; margin-top: 12px; flex-wrap: wrap; }
+.hm-leg-item { display: flex; align-items: center; gap: 6px; font-family: 'IBM Plex Mono', monospace; font-size: 9px; color: var(--ink3); }
+.hm-swatch { width: 14px; height: 12px; border-radius: 3px; }
+.hm-footnote { font-family: 'IBM Plex Mono', monospace; font-size: 9px; color: var(--ink4); margin-top: 12px; line-height: 1.8; border-top: 1px solid var(--border); padding-top: 10px; }
+
+/* ── LIVE DATA PANEL ─────────────────────────────────────── */
+.live-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.live-card { background: var(--surface); border: 1px solid var(--border); border-radius: 9px; padding: 20px 20px 16px; box-shadow: var(--shadow-xs); }
+.live-card-hdr { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 12px; }
+.live-card-title { font-family: 'Libre Baskerville', serif; font-size: 14px; font-weight: 700; }
+.live-card-sub { font-family: 'IBM Plex Mono', monospace; font-size: 8.5px; color: var(--ink3); margin-top: 2px; line-height: 1.5; }
+.mrow { display: flex; justify-content: space-between; border-bottom: 1px solid var(--border); padding: 6px 0; font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; }
+.mrow:last-of-type { border-bottom: none; }
+.mrow-src { font-family: 'IBM Plex Mono', monospace; font-size: 7.5px; color: var(--ink4); margin-top: 1px; margin-bottom: 4px; line-height: 1.4; display: flex; align-items: flex-start; gap: 4px; flex-wrap: wrap; padding-bottom: 4px; }
+.mrow-k { color: var(--ink3); }
+.mrow-v { color: var(--ink1); font-weight: 500; text-align: right; max-width: 60%; }
+.live-badge { font-family: 'IBM Plex Mono', monospace; font-size: 8px; padding: 2px 6px; border-radius: 3px; }
+.badge-live { color: #065f46; background: #d1fae5; border: 1px solid #6ee7b7; }
+.badge-curated { color: #92400e; background: #fef3c7; border: 1px solid #fcd34d; }
+.live-note { font-family: 'IBM Plex Mono', monospace; font-size: 9px; color: var(--ink3); background: #fffbeb; border: 1px solid #fcd34d; border-radius: 4px; padding: 7px 10px; margin-top: 10px; line-height: 1.6; }
+.live-note strong { color: #92400e; }
+.scope-alert { background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 6px; padding: 10px 13px; font-size: 11.5px; color: var(--ink2); margin-bottom: 14px; }
+.scope-alert strong { color: #1e40af; }
+
+/* ── CONCLUSION ──────────────────────────────────────────── */
+.conc-card { background: var(--surface); border: 1px solid var(--border); border-radius: 9px; overflow: hidden; box-shadow: var(--shadow-xs); }
+.conc-hdr { background: var(--navy); padding: 18px 24px; display: flex; align-items: center; gap: 12px; }
+.conc-hdr-icon { width: 36px; height: 36px; background: rgba(77,159,255,.2); border: 1px solid rgba(77,159,255,.35); border-radius: 7px; display: flex; align-items: center; justify-content: center; font-size: 15px; flex-shrink: 0; }
+.conc-hdr-title { font-family: 'Libre Baskerville', serif; font-size: 15px; color: #fff; font-weight: 700; }
+.conc-hdr-sub { font-family: 'IBM Plex Mono', monospace; font-size: 8.5px; color: rgba(255,255,255,.3); margin-top: 2px; }
+.conc-body { display: grid; grid-template-columns: repeat(3,1fr); gap: 22px; padding: 22px 24px; }
+.conc-col-title { font-family: 'IBM Plex Mono', monospace; font-size: 8.5px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--ink3); margin-bottom: 12px; }
+.conc-item { display: flex; gap: 8px; margin-bottom: 10px; }
+.conc-dot { width: 4px; min-width: 4px; height: 4px; border-radius: 50%; margin-top: 7px; flex-shrink: 0; }
+.conc-text { font-size: 12px; color: var(--ink2); line-height: 1.7; }
+.conc-text strong { color: var(--ink1); font-weight: 600; }
+.conc-verdict { padding: 16px 24px; border-top: 1px solid var(--border); background: var(--surface2); }
+.verdict-text { font-family: 'Libre Baskerville', serif; font-size: 13.5px; font-weight: 700; color: var(--ink1); line-height: 1.65; }
+
+/* ── METHODOLOGY ─────────────────────────────────────────── */
+.method-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.method-card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 18px 20px; box-shadow: var(--shadow-xs); }
+.method-title { font-family: 'IBM Plex Mono', monospace; font-size: 8.5px; letter-spacing: 2px; text-transform: uppercase; color: var(--cb); margin-bottom: 12px; }
+.method-row { display: flex; gap: 10px; margin-bottom: 9px; font-size: 11.5px; color: var(--ink2); line-height: 1.6; align-items: flex-start; }
+.method-key { font-family: 'IBM Plex Mono', monospace; font-size: 8.5px; color: var(--ink3); min-width: 80px; padding-top: 2px; flex-shrink: 0; }
+.method-src { font-family: 'IBM Plex Mono', monospace; font-size: 8.5px; color: var(--ink4); border-top: 1px solid var(--border); padding-top: 10px; margin-top: 12px; line-height: 2; }
+.tier-def { display: flex; gap: 8px; align-items: flex-start; margin-bottom: 10px; }
+.tier-def .tier { flex-shrink: 0; margin-top: 2px; }
+.tier-def p { font-size: 11.5px; color: var(--ink2); line-height: 1.6; }
+
+/* ── ALERT ───────────────────────────────────────────────── */
+.alert-amber { background: #fffbeb; border: 1px solid #fcd34d; border-radius: 5px; padding: 10px 13px; font-size: 11.5px; color: var(--ink2); margin-top: 11px; }
+.alert-amber strong { color: #92400e; }
+
+/* ── RESPONSIVE ──────────────────────────────────────────── */
+@media (max-width: 980px) {
+  .sidebar { display: none; }
+  .sc-grid, .kicker-row, .live-grid, .conc-body { grid-template-columns: 1fr; }
+  .chart-2col, .method-grid { grid-template-columns: 1fr; }
+  .content { padding: 20px; }
+  .page-hdr { padding: 22px 20px; }
+}
+</style>
+</head>
+<body>
+<div class="shell">
+
+<!-- ═══════════════════════════ SIDEBAR ═══════════════════════════ -->
+<aside class="sidebar">
+  <div class="sb-logo">
+    <div class="sb-wordmark">Forecast<em>X</em></div>
+    <div class="sb-tagline">Evidence · Strategy · Structure</div>
+  </div>
+
+  <div class="sb-group">Sections</div>
+  <div class="nav-link active" data-target="exec"><span class="nav-pip"></span>Executive Summary</div>
+  <div class="nav-link" data-target="scorecards"><span class="nav-pip"></span>Platform Scorecards</div>
+  <div class="nav-link" data-target="charts"><span class="nav-pip"></span>Visual Analysis</div>
+  <div class="nav-link" data-target="table"><span class="nav-pip"></span>Comparison Table</div>
+  <div class="nav-link" data-target="geo"><span class="nav-pip"></span>Geographic Access</div>
+  <div class="nav-link" data-target="live"><span class="nav-pip"></span>Live Data Panel</div>
+  <div class="nav-link" data-target="conclusion"><span class="nav-pip"></span>Strategic Conclusion</div>
+  <div class="nav-link" data-target="methodology"><span class="nav-pip"></span>Methodology</div>
+
+  <div class="sb-platforms">
+    <div style="font-family:'IBM Plex Mono',monospace;font-size:8px;letter-spacing:2px;text-transform:uppercase;color:rgba(255,255,255,.2);margin-bottom:8px">Platforms</div>
+    <div class="plt-item"><span class="plt-dot" style="background:#1652f0"></span>Coinbase</div>
+    <div class="plt-item"><span class="plt-dot" style="background:#006d2b"></span>Robinhood</div>
+    <div class="plt-item"><span class="plt-dot" style="background:#5b21b6"></span>Hyperliquid <span style="font-size:9px;color:rgba(255,255,255,.2);margin-left:2px">★ benchmark</span></div>
+  </div>
+
+  <div class="sb-footer">
+    <div class="sb-meta">
+      <span class="live-pulse"></span>HL: Live API<br>
+      CB / RH: Curated Q1 2025<br>
+      FIN 4891 · v3.0
+    </div>
+  </div>
+</aside>
+
+<!-- ═══════════════════════════ MAIN ═══════════════════════════ -->
+<main class="main">
+
+  <!-- ── PAGE HEADER ────────────────────────────────────────── -->
+  <div class="page-hdr">
+    <div class="hdr-eyebrow">Prediction Market Intelligence · Platform Comparison · FIN 4891</div>
+    <div class="hdr-title">Which platform architecture is best positioned<br>for mainstream event-market adoption?</div>
+    <div class="hdr-sub">Structured evidence layer for a strategy deck comparing Coinbase, Robinhood, and Hyperliquid across distribution, liquidity, regulatory posture, and architecture.</div>
+    <div class="hdr-chips">
+      <span class="chip">3 Platforms Analyzed</span>
+      <span class="chip">5 Dimensions · 100-pt Framework</span>
+      <span class="chip">Reference Date: Q1 2025</span>
+      <span class="chip">v4.0 — Inline Sources · Simplified Labels</span>
+      <span class="chip chip-warn">⚠ Scores = Analyst Judgment</span>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- ── ACCURACY BANNER ──────────────────────────────── -->
+    <div class="accuracy-banner">
+      <div class="acc-icon">⚠</div>
+      <div class="acc-body"><strong>Accuracy is not evaluated in real time.</strong> Probability calibration requires resolved market outcomes. The "Evidence Maturity" dimension in this dashboard reflects <em>data availability</em>, not live performance claims. No platform analyzed has sufficient resolved market history for statistically valid Brier score comparison as of Q1 2025.</div>
+    </div>
+
+    <!-- ═══════ SECTION: EXECUTIVE SUMMARY ═══════ -->
+    <div class="section" id="exec">
+      <div class="sec-hdr">
+        <div class="sec-title">Executive Summary</div>
+        <div class="sec-rule"></div>
+        <div class="sec-tag">Core Thesis &amp; Key Signals</div>
+      </div>
+
+      <!-- Kickers -->
+      <div class="kicker-row">
+        <div class="kicker">
+          <div class="kicker-top">
+            <div>
+              <div class="kicker-val" style="color:var(--cb)">110M+</div>
+              <div class="kicker-lbl">Coinbase registered users</div>
+              <div class="kicker-note">Largest regulated retail base globally</div>
+            </div>
+            <span class="tier tier-v">Verified</span>
+          </div>
+          <div style="font-family:'IBM Plex Mono',monospace;font-size:8.5px;color:var(--ink4);margin-top:8px">Source: Coinbase Q4 2024 Earnings · investor.coinbase.com</div>
+        </div>
+        <div class="kicker">
+          <div class="kicker-top">
+            <div>
+              <div class="kicker-val" style="color:var(--rh)">23M+</div>
+              <div class="kicker-lbl">Robinhood funded accounts</div>
+              <div class="kicker-note">+1M+ prediction market users (Q3 2025)</div>
+            </div>
+            <span class="tier tier-v">Verified</span>
+          </div>
+          <div style="font-family:'IBM Plex Mono',monospace;font-size:8.5px;color:var(--ink4);margin-top:8px">Source: Robinhood Q3 2025 Earnings · newsroom</div>
+        </div>
+        <div class="kicker">
+          <div class="kicker-top">
+            <div>
+              <div class="kicker-val" style="color:var(--hl)">~$3.8B</div>
+              <div class="kicker-lbl">Hyperliquid est. daily vol. (perp DEX)</div>
+              <div class="kicker-note">Range $1B–$8B; architecture benchmark only</div>
+            </div>
+            <span class="tier tier-d">Derived</span>
+          </div>
+          <div style="font-family:'IBM Plex Mono',monospace;font-size:8.5px;color:var(--ink4);margin-top:8px">Source: CoinGecko / on-chain data; highly volatile</div>
+        </div>
+      </div>
+
+      <!-- Thesis -->
+      <div class="thesis">
+        <div class="thesis-label">Strategic Framework</div>
+        <p class="thesis-body">Prediction markets are entering a critical inflection point driven by growing retail demand for information-based trading and increasing regulatory clarity around event contracts. The central question is not <em>whether</em> prediction markets will scale — it is <strong>which distribution model reaches mainstream users first</strong>, and whether that model can simultaneously satisfy regulators, provide genuine liquidity, and build durable user trust.</p>
+        <p class="thesis-body" style="margin-top:10px">This dashboard evaluates three fundamentally different platform architectures: <strong>Coinbase</strong>, a regulated CeFi exchange (CFTC-registered via Kalshi partnership) with a massive retail user base; <strong>Robinhood</strong>, a brokerage-native consumer product with deep US retail penetration but limited geographic scope; and <strong>Hyperliquid</strong>, a high-performance decentralized protocol included as a <em>technical and liquidity architecture benchmark</em> — <strong>not a directly comparable mature prediction market</strong>. Its relevance lies in demonstrating what execution quality at scale can look like.</p>
+        <div class="verdict-row" id="verdict-row"></div>
+      </div>
+    </div>
+
+    <!-- ═══════ SECTION: SCORECARDS ═══════ -->
+    <div class="section" id="scorecards">
+      <div class="sec-hdr">
+        <div class="sec-title">Platform Scorecards</div>
+        <div class="sec-rule"></div>
+        <div class="sec-tag">Weighted 100-pt Framework · All Dimensions = Analyst Judgment</div>
+      </div>
+      <div class="sc-grid" id="scorecard-grid"></div>
+    </div>
+
+    <!-- ═══════ SECTION: CHARTS ═══════ -->
+    <div class="section" id="charts">
+      <div class="sec-hdr">
+        <div class="sec-title">Visual Analysis</div>
+        <div class="sec-rule"></div>
+        <div class="sec-tag">Composite Score · Per-Dimension Breakdown · Radar</div>
+      </div>
+      <div class="chart-2col">
+        <div class="chart-card">
+          <div class="card-title">Composite Weighted Score</div>
+          <div class="card-sub">Weighted across 5 dimensions · /100 · All scores = ANALYTICAL (analyst judgment)</div>
+          <div class="bar-chart" id="composite-bars"></div>
+        </div>
+        <div class="chart-card">
+          <div class="card-title">Per-Dimension Breakdown</div>
+          <div class="card-sub">Raw analyst scores /10 per dimension · Evidence Maturity replaces "Accuracy"</div>
+          <svg id="dim-svg" viewBox="0 0 440 200" style="width:100%;display:block"></svg>
+          <div class="radar-legend" id="dim-legend"></div>
+        </div>
+      </div>
+      <div class="chart-card" style="margin-bottom:0">
+        <div class="card-title">Dimensional Score Radar</div>
+        <div class="card-sub">All five dimensions /10 · "Evidence Maturity" = resolved data availability, NOT real-time accuracy</div>
+        <svg id="radar-svg" viewBox="0 0 500 300" style="width:100%;display:block;max-width:540px;margin:0 auto"></svg>
+        <div class="radar-legend" id="radar-legend"></div>
+      </div>
+    </div>
+
+    <!-- ═══════ SECTION: TABLE ═══════ -->
+    <div class="section" id="table">
+      <div class="sec-hdr">
+        <div class="sec-title">Platform Comparison Table</div>
+        <div class="sec-rule"></div>
+        <div class="sec-tag">Click Headers to Sort</div>
+      </div>
+      <div class="tbl-wrap">
+        <table id="main-table">
+          <thead>
+            <tr>
+              <th data-col="name">Platform</th>
+              <th data-col="score">Score</th>
+              <th data-col="regulated">Regulated</th>
+              <th data-col="jurisdictions">Jurisdictions</th>
+              <th data-col="kyc">KYC</th>
+              <th data-col="vol">Est. Daily Vol</th>
+              <th data-col="markets">Markets</th>
+              <th data-col="api">Public API</th>
+              <th data-col="composability">Composability</th>
+              <th data-col="settlement">Settlement</th>
+            </tr>
+          </thead>
+          <tbody id="table-body"></tbody>
+        </table>
+        <div class="tbl-note">
+          ★ Hyperliquid daily volume (~$3.8B) = perpetuals DEX, not prediction markets. Included as architecture benchmark only. · CB and RH event contract volumes are analyst estimates (DERIVED / LOW confidence) — no official disclosure exists. · All data: reference date Q1 2025.
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════ SECTION: GEOGRAPHIC HEATMAP ═══════ -->
+    <div class="section" id="geo">
+      <div class="sec-hdr">
+        <div class="sec-title">Geographic Accessibility Heatmap</div>
+        <div class="sec-rule"></div>
+        <div class="sec-tag">Sourced · Analytical · Sources visible inline per cell</div>
+      </div>
+      <div class="hm-card">
+        <div class="hm-scope">
+          <strong>Scope:</strong> Scores reflect <strong>prediction market / event contract access specifically</strong>, not general platform availability. CB &amp; RH operate in many more countries for crypto/stocks — but their prediction markets are US-only as of Q1 2025. HL is blocked in the US &amp; Ontario but accessible elsewhere for perp trading (not a prediction market product).
+          Rubric: 9–10 = fully regulated, active prediction market; 7–8 = accessible with friction; 5–6 = general platform only; 3–4 = limited/workaround access; 1–2 = explicitly blocked or not present.
+        </div>
+        <div id="heatmap-container"></div>
+        <div class="hm-legend" id="hm-legend"></div>
+        <div class="hm-footnote" id="hm-footnote"></div>
+      </div>
+    </div>
+
+    <!-- ═══════ SECTION: LIVE DATA ═══════ -->
+    <div class="section" id="live">
+      <div class="sec-hdr">
+        <div class="sec-title">Live Data Panel</div>
+        <div class="sec-rule"></div>
+        <div class="sec-tag" id="live-freshness">Initializing…</div>
+      </div>
+      <div class="scope-alert"><strong>Scope:</strong> This panel shows current market-state signals (volume, open interest, market count). It does <em>not</em> represent probability accuracy — calibration requires resolved historical data. See Methodology.</div>
+      <div class="live-grid">
+        <div class="live-card">
+          <div class="live-card-hdr">
+            <div>
+              <div class="live-card-title" style="color:var(--hl)">Hyperliquid</div>
+              <div class="live-card-sub">api.hyperliquid.xyz · public REST · no auth</div>
+            </div>
+            <span class="live-badge badge-live" id="hl-badge">Fetching…</span>
+          </div>
+          <div id="hl-body" style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:var(--ink3)">Loading…</div>
+          <div class="live-note" style="margin-top:10px"><strong>Note:</strong> This is perpetuals DEX volume — not prediction market volume. HL's prediction layer is nascent and separate. HL is included as an <em>architecture benchmark</em>, not a direct comparator.</div>
+        </div>
+        <div class="live-card">
+          <div class="live-card-hdr">
+            <div>
+              <div class="live-card-title" style="color:var(--cb)">Coinbase</div>
+              <div class="live-card-sub">Curated · Q1 2025 · Public disclosures</div>
+            </div>
+            <span class="live-badge badge-curated">Curated</span>
+          </div>
+          <div id="cb-body"></div>
+        </div>
+        <div class="live-card">
+          <div class="live-card-hdr">
+            <div>
+              <div class="live-card-title" style="color:var(--rh)">Robinhood</div>
+              <div class="live-card-sub">Curated · Q1 2025 · Public disclosures</div>
+            </div>
+            <span class="live-badge badge-curated">Curated</span>
+          </div>
+          <div id="rh-body"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════ SECTION: CONCLUSION ═══════ -->
+    <div class="section" id="conclusion">
+      <div class="sec-hdr">
+        <div class="sec-title">Strategic Conclusion</div>
+        <div class="sec-rule"></div>
+        <div class="sec-tag">Analyst Memo · Q1 2025</div>
+      </div>
+      <div class="conc-card">
+        <div class="conc-hdr">
+          <div class="conc-hdr-icon">⚖</div>
+          <div>
+            <div class="conc-hdr-title">Strategic Verdict</div>
+            <div class="conc-hdr-sub">ANALYST MEMO · FIN 4891 · Q1 2025 REFERENCE DATA</div>
+          </div>
+        </div>
+        <div class="conc-body">
+          <div>
+            <div class="conc-col-title">Near-Term Winner (1–2Y)</div>
+            <div class="conc-item"><div class="conc-dot" style="background:var(--cb)"></div><div class="conc-text"><strong>Coinbase leads for mainstream adoption</strong> — 110M+ verified users, CFTC-regulated event markets via Kalshi, and mobile-first UX create the lowest-friction path for retail prediction market participation.</div></div>
+            <div class="conc-item"><div class="conc-dot" style="background:var(--cb)"></div><div class="conc-text">Regulatory clarity is not a nice-to-have — it is the filter determining whether institutional and retail adoption can scale beyond the crypto-native audience.</div></div>
+            <div class="conc-item"><div class="conc-dot" style="background:var(--rh)"></div><div class="conc-text">Robinhood is a credible second in the US. Its brokerage trust frame (NFA ID 0424278; CFTC FCM) and 23M+ funded accounts give it genuine reach — but its geographic ceiling is structurally limiting.</div></div>
+          </div>
+          <div>
+            <div class="conc-col-title">Long-Term Architecture Bet (3–5Y)</div>
+            <div class="conc-item"><div class="conc-dot" style="background:var(--hl)"></div><div class="conc-text"><strong>Hyperliquid's architecture is the most extensible</strong> — HyperEVM, composability, and permissionless access define what prediction market execution can look like at scale. Its regulatory gap is structural, not incidental.</div></div>
+            <div class="conc-item"><div class="conc-dot" style="background:var(--hl)"></div><div class="conc-text">The likely convergence path: a regulated platform acquires or licenses on-chain execution infrastructure, closing the liquidity gap while maintaining its regulatory wrapper.</div></div>
+            <div class="conc-item"><div class="conc-dot" style="background:var(--hl)"></div><div class="conc-text">Composability — third parties building on the protocol — separates a product from a platform. Only Hyperliquid currently offers this meaningfully.</div></div>
+          </div>
+          <div>
+            <div class="conc-col-title">Key Risks &amp; Acknowledged Gaps</div>
+            <div class="conc-item"><div class="conc-dot" style="background:#d97706"></div><div class="conc-text"><strong>Regulatory volatility:</strong> CFTC stance on event contracts remains in flux. A hostile ruling could materially affect CB and RH product continuity.</div></div>
+            <div class="conc-item"><div class="conc-dot" style="background:#d97706"></div><div class="conc-text"><strong>Liquidity cold start:</strong> Markets need volume to be accurate; accuracy drives volume. All three face this bootstrapping problem.</div></div>
+            <div class="conc-item"><div class="conc-dot" style="background:#d97706"></div><div class="conc-text"><strong>Evidence maturity gap:</strong> No platform has enough resolved market history for Brier score analysis. Calibration claims are presently unverifiable — explicitly acknowledged throughout this dashboard.</div></div>
+          </div>
+        </div>
+        <div class="conc-verdict">
+          <div class="verdict-text">⚖ <span style="color:var(--cb)">Bottom Line:</span> Coinbase is best positioned to drive mainstream adoption in today's regulatory environment. Hyperliquid defines what the mature product looks like architecturally. The platform that bridges regulated distribution with composable, high-liquidity execution infrastructure will likely define the category.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════ SECTION: METHODOLOGY ═══════ -->
+    <div class="section" id="methodology">
+      <div class="sec-hdr">
+        <div class="sec-title">Methodology &amp; Data Quality</div>
+        <div class="sec-rule"></div>
+        <div class="sec-tag">Transparency · Limitations · Rubric</div>
+      </div>
+      <div class="method-grid">
+
+        <div class="method-card">
+          <div class="method-title">Data Classification — Three Tiers</div>
+          <div class="tier-def"><span class="tier tier-v">Verified</span><p>Confirmed by a primary official source with no inference required. Examples: Coinbase user count (Q4 2024 earnings), Robinhood NFA ID 0424278, Hyperliquid ToS §1.5 US block.</p></div>
+          <div class="tier-def"><span class="tier tier-d">Derived</span><p>Calculated or inferred from real data but requires an additional step. Examples: Hyperliquid perp volume (CoinGecko/on-chain), CB event contract volume (Bloomberg-anchored analyst estimate). Key rule: label with "~" and "(est.)".</p></div>
+          <div class="tier-def"><span class="tier tier-a">Analytical</span><p>Structured expert judgment applied to qualitative criteria via a documented rubric. All scorecard dimensions fall here. Transparent rationale provided; reasonable people could disagree within a narrow band.</p></div>
+        </div>
+
+        <div class="method-card">
+          <div class="method-title">Data Classification — How to Read Sources</div>
+          <div class="tier-def"><span class="tier tier-v">Verified</span><p>Directly confirmed by a primary official source. No inference required. Sources cited inline next to each metric. Examples: Coinbase Q4 2024 earnings; NFA ID 0424278; Hyperliquid ToS §1.5.</p></div>
+          <div class="tier-def"><span class="tier tier-d">Derived</span><p>Calculated or estimated from real data but requires an additional inferential step. Labeled with "~" and "(est.)". No official primary disclosure exists for these figures. Example: daily volume estimates anchored to management commentary.</p></div>
+          <div class="tier-def"><span class="tier tier-a">Analytical</span><p>Structured expert judgment applied through a documented rubric. All scorecard dimension scores fall here. Sources for the underlying data are cited inline. Reasonable analysts could disagree within a narrow band — do not cite as primary data.</p></div>
+          <div class="method-src">Sources displayed inline next to every metric — no hover required. · Last updated: Q1 2025 reference data · FIN 4891 v4.0</div>
+        </div>
+
+        <div class="method-card">
+          <div class="method-title">Why "Evidence Maturity" — Not "Accuracy"</div>
+          <div class="method-row"><span class="method-key">Problem</span>Assigning a numerical "accuracy score" to platforms is misleading without resolved market outcomes at scale. Current bid/ask prices are market state, not calibration evidence.</div>
+          <div class="method-row"><span class="method-key">Brier Score</span>The academically correct metric for prediction market calibration. Requires a dataset of resolved markets with known outcomes — not yet available at statistical significance for any platform here.</div>
+          <div class="method-row"><span class="method-key">What we score</span>"Evidence Maturity" rates operational history length, volume of resolved markets, and data availability — a proxy for how close each platform is to being study-ready.</div>
+          <div class="method-row"><span class="method-key">Implication</span>Absence of calibration data is itself a finding: these platforms are pre-maturity. Information efficiency claims remain presently unverifiable.</div>
+        </div>
+
+        <div class="method-card">
+          <div class="method-title">Scoring Weights &amp; Limitations</div>
+          <div class="method-row"><span class="method-key">Distribution 25%</span>User base size, geographic reach, UX friction, mobile quality, KYC burden</div>
+          <div class="method-row"><span class="method-key">Trust / Reg 25%</span>Regulatory status, custodial model, legal track record, settlement certainty</div>
+          <div class="method-row"><span class="method-key">Liquidity 20%</span>Daily volume (est.), spread, order type richness, market depth</div>
+          <div class="method-row"><span class="method-key">Architecture 20%</span>API access, composability, extensibility for third-party builders</div>
+          <div class="method-row"><span class="method-key">Evid. Mat. 10%</span>Resolved market data availability, operational history length</div>
+          <div class="method-row"><span class="method-key">! Limitation</span>Hyperliquid volume is perpetual derivatives, not prediction markets. Architectural comparison is intentional and disclosed. All scores are analyst judgments, not third-party ratings.</div>
+          <div class="method-src">Last updated: Q1 2025 reference data · Research conducted March 2026 · FIN 4891 v3.0</div>
+        </div>
+
+      </div>
+    </div>
+
+  </div><!-- /content -->
+</main>
+</div><!-- /shell -->
+
+<script>
+/* ══════════════════════════════════════════════════════════
+   DATA LAYER v3.0 — All fields classified and sourced
+   ══════════════════════════════════════════════════════════ */
+
+/* Scoring weights */
+var W = {
+  distribution:     0.25,
+  trust:            0.25,
+  liquidity:        0.20,
+  architecture:     0.20,
+  evidenceMaturity: 0.10
+};
+
+/* Dimension metadata */
+var DIMS = [
+  { key:'distribution',     label:'Distribution',      color:'#1652f0', abbr:'Dist.' },
+  { key:'trust',            label:'Trust / Reg',        color:'#006d2b', abbr:'Trust' },
+  { key:'liquidity',        label:'Liquidity',          color:'#b45309', abbr:'Liq.'  },
+  { key:'architecture',     label:'Architecture',       color:'#5b21b6', abbr:'Arch.' },
+  { key:'evidenceMaturity', label:'Evidence Maturity',  color:'#be123c', abbr:'Evid.' }
+];
+
+/* ── PLATFORMS ────────────────────────────────────────────────── */
+var PLATFORMS = [
+  {
+    id: 'coinbase', name: 'Coinbase', shortName: 'CB', color: '#1652f0',
+    type: 'CeFi / Regulated Exchange',
+    isBenchmark: false,
+    regulated: true,
+    regulatoryStatus: 'CFTC FCM via Kalshi partnership (DCM)',
+    regulatoryTier: 'v', regulatoryConf: 'high',
+    regulatorySrc: 'Coinbase Newsroom Dec 2025; CFTC registration database',
+    jurisdictions: 1, /* prediction markets: US only */
+    jurisdictionsTier: 'v', jurisdictionsConf: 'high',
+    jurisdictionsSrc: 'Prediction markets US-only as of Q1 2025 (all 50 states via Kalshi, Jan 2026)',
+    kyc: true,
+    dailyVolume: '~$25M–$60M (est.)',
+    dailyVolumeTier: 'd', dailyVolumeConf: 'low',
+    dailyVolumeSrc: 'Analyst estimate; no official disclosure. Bloomberg-anchored. Wide interval.',
+    activeMarkets: '~180',
+    activeMarketsTier: 'd', activeMarketsConf: 'medium',
+    activeMarketsSrc: 'Based on Kalshi market count at launch; Kalshi public market listing',
+    userBase: '110M+ registered',
+    userBaseTier: 'v', userBaseConf: 'high',
+    userBaseSrc: 'Coinbase Q4 2024 earnings; investor.coinbase.com',
+    apiAvailable: true,
+    apiTier: 'v', apiConf: 'high',
+    apiSrc: 'Coinbase Advanced Trade API docs: docs.cdp.coinbase.com',
+    composability: 'Low',
+    composabilityTier: 'a', composabilityConf: 'medium',
+    composabilitySrc: 'Analyst judgment: no open smart contract layer; centralized settlement',
+    settlement: 'Centralized custodial',
+    launchYear: 2024,
+    scores: { distribution:9.2, trust:9.0, liquidity:6.5, architecture:5.0, evidenceMaturity:5.5 },
+    dimSources: {
+      distribution: 'Analyst: 110M+ users (verified Q4 2024 earnings); CFTC-regulated US-only; mobile-first',
+      trust: 'Analyst: CFTC FCM + Kalshi DCM; custodial; strong legal track record',
+      liquidity: 'Analyst: est. ~$25M–$60M daily vol (DERIVED/LOW); ~180 markets via Kalshi',
+      architecture: 'Analyst: Advanced Trade API available; no open smart contract layer; low composability',
+      evidenceMaturity: 'Analyst: launched mid-2024 via Kalshi; moderate resolved market history; insufficient for Brier scoring'
+    },
+    badges: ['CFTC-Regulated','KYC Required','Mobile-First','Mass Market','Kalshi Partner']
+  },
+  {
+    id: 'robinhood', name: 'Robinhood', shortName: 'RH', color: '#006d2b',
+    type: 'CeFi / Retail Brokerage',
+    isBenchmark: false,
+    regulated: true,
+    regulatoryStatus: 'CFTC FCM (NFA ID 0424278); KalshiEX LLC is DCM',
+    regulatoryTier: 'v', regulatoryConf: 'high',
+    regulatorySrc: 'Robinhood newsroom; NFA background check at nfa.futures.org (ID 0424278)',
+    jurisdictions: 1, /* prediction markets: US only */
+    jurisdictionsTier: 'v', jurisdictionsConf: 'high',
+    jurisdictionsSrc: 'Prediction markets US-only. Sports blocked in NV; restrictions in NJ, MD. Source: robinhood.com/us/en/support/articles/robinhood-event-contracts/',
+    kyc: true,
+    dailyVolume: '~$10M–$50M (est. range)',
+    dailyVolumeTier: 'd', dailyVolumeConf: 'low',
+    dailyVolumeSrc: 'Derived: 12B contracts in 2025 (mgmt commentary); conversion to $ is imprecise. Wide interval.',
+    activeMarkets: '~60',
+    activeMarketsTier: 'a', activeMarketsConf: 'low',
+    activeMarketsSrc: 'Analyst estimate — no official market count exists. Inferred from Kalshi contract categories visible at Robinhood launch.',
+    userBase: '23M+ funded accounts',
+    userBaseTier: 'v', userBaseConf: 'high',
+    userBaseSrc: 'Robinhood Q3 2025 earnings; 1M+ prediction market users per newsroom',
+    apiAvailable: false,
+    apiTier: 'v', apiConf: 'high',
+    apiSrc: 'No public API for event contracts. Robinhood Help Center; app-only access confirmed.',
+    composability: 'None',
+    composabilityTier: 'a', composabilityConf: 'high',
+    composabilitySrc: 'Analyst judgment: walled garden, no open protocol; confirmed app-only',
+    settlement: 'Centralized custodial',
+    launchYear: 2023,
+    scores: { distribution:7.0, trust:8.5, liquidity:5.0, architecture:3.5, evidenceMaturity:4.5 },
+    dimSources: {
+      distribution: 'Analyst: 23M+ funded accounts (verified Q3 2025); US-only; no API; app-only',
+      trust: 'Analyst: CFTC FCM + NFA ID; custodial brokerage model; strong regulatory standing',
+      liquidity: 'Analyst: est. $10M–$50M daily vol (DERIVED/LOW); ~60 markets (estimate)',
+      architecture: 'Analyst: no public API for event contracts; no composability; consumer app only',
+      evidenceMaturity: 'Analyst: launched 2023; moderate resolved history; 12B contracts but Brier data unavailable'
+    },
+    badges: ['CFTC-Regulated','NFA Member','KYC Required','US-Only','No Event API']
+  },
+  {
+    id: 'hyperliquid', name: 'Hyperliquid', shortName: 'HL', color: '#5b21b6',
+    type: 'DeFi / On-Chain Perp DEX + Nascent Prediction Layer',
+    isBenchmark: true,
+    regulated: false,
+    regulatoryStatus: 'Unregulated; permissionless; offshore entity; US & Ontario blocked',
+    regulatoryTier: 'v', regulatoryConf: 'high',
+    regulatorySrc: 'Hyperliquid ToS §1.5: app.hyperliquid.xyz/terms — US/Ontario explicit block',
+    jurisdictions: 180, /* perp DEX, not prediction markets */
+    jurisdictionsTier: 'd', jurisdictionsConf: 'medium',
+    jurisdictionsSrc: 'datawallet.com citing Hyperliquid geographic data (180+ countries for perp DEX)',
+    kyc: false,
+    dailyVolume: '~$3.8B (perp DEX est.)',
+    dailyVolumeTier: 'd', dailyVolumeConf: 'medium',
+    dailyVolumeSrc: 'CoinGecko / on-chain data; range $1B–$8B; NOT prediction market volume',
+    activeMarkets: '~140 (perp markets)',
+    activeMarketsTier: 'd', activeMarketsConf: 'medium',
+    activeMarketsSrc: 'Live API: api.hyperliquid.xyz — fluctuates; perp markets, not prediction markets',
+    userBase: '~400K traders (est.)',
+    userBaseTier: 'a', userBaseConf: 'low',
+    userBaseSrc: 'Analyst estimate — no official disclosure. "Trader" definition unverified. Inferred from third-party traffic data; treat as order-of-magnitude only.',
+    apiAvailable: true,
+    apiTier: 'v', apiConf: 'high',
+    apiSrc: 'Hyperliquid docs: hyperliquid.gitbook.io/hyperliquid-docs — public REST, no auth',
+    composability: 'High',
+    composabilityTier: 'a', composabilityConf: 'medium',
+    composabilitySrc: 'Analyst judgment: HyperEVM allows third-party deployment; open on-chain order book',
+    settlement: 'On-chain (HyperEVM)',
+    launchYear: 2023,
+    scores: { distribution:5.5, trust:4.0, liquidity:9.5, architecture:9.8, evidenceMaturity:3.0 },
+    dimSources: {
+      distribution: 'Analyst: ~400K traders (DERIVED/LOW); permissionless; US/Ontario blocked explicitly',
+      trust: 'Analyst: unregulated; no KYC; offshore entity; verifiable from ToS §1.5',
+      liquidity: 'Analyst: $3.8B perp vol (DERIVED/MED); highest liquidity benchmark but perps only',
+      architecture: 'Analyst: HyperEVM composability; open API; most extensible architecture analyzed',
+      evidenceMaturity: 'Analyst: prediction layer is nascent (Q1 2025); minimal resolved prediction market history'
+    },
+    badges: ['Permissionless','On-Chain','No KYC','High Liquidity','HyperEVM','★ Architecture Benchmark']
+  }
+];
+
+/* ── GEOGRAPHIC HEATMAP DATA (sourced from research) ────────────── */
+var GEO = [
+  {
+    region: 'United States',
+    data: [
+      { score:9, confidence:'high', justification:'Prediction markets live in all 50 US states via Kalshi. CFTC-regulated. Full feature access.', source:'Coinbase Newsroom Jan 2026: coinbase.com/blog/system-update-the-future-of-finance-is-on-coinbase' },
+      { score:8, confidence:'high', justification:'Prediction markets live in all 50 states (Robinhood Derivatives LLC / Kalshi). Sports blocked in NV; restrictions in NJ, MD.', source:'Robinhood Help Center: robinhood.com/us/en/support/articles/robinhood-event-contracts/' },
+      { score:1, confidence:'high', justification:'US residents & citizens explicitly prohibited in ToS §1.5. Interface geo-blocked. No prediction market layer for US.', source:'Hyperliquid ToS §1.5: app.hyperliquid.xyz/terms' }
+    ]
+  },
+  {
+    region: 'European Union',
+    data: [
+      { score:3, confidence:'medium', justification:'General crypto via MiCA license (CSSF Luxembourg). Prediction markets not available outside US as of Q1 2025.', source:'Coinbase MiCA entity: coinbase.com/blog/coinbases-global-expansion-leading-the-compliant-international-charge-into' },
+      { score:2, confidence:'high', justification:'EU crypto available (Robinhood Europe, UAB, Lithuania). Prediction markets explicitly US-only; EU expansion in FCA/EU discussions only.', source:'Finance Magnates Oct 2025: financemagnates.com/fintech/robinhood-in-talks-with-uk-and-eu-regulators' },
+      { score:7, confidence:'medium', justification:'EU users can access perp DEX without KYC. No explicit EU restriction in ToS. MiCA compliance status uncertain.', source:'Hyperliquid ToS §1.5; coinperps.com restricted regions analysis (Jan 2025)' }
+    ]
+  },
+  {
+    region: 'United Kingdom',
+    data: [
+      { score:3, confidence:'medium', justification:'Coinbase registered with UK FCA. General crypto available. Prediction markets not launched in UK as of Q1 2025.', source:'Coinbase FCA registration; datawallet.com/crypto/coinbase-countries (citing FCA register)' },
+      { score:3, confidence:'high', justification:'Robinhood UK launched 2024 (stocks & crypto). Prediction markets US-only; in FCA discussions for UK expansion, no product live.', source:'Finance Magnates Oct 2025: financemagnates.com/fintech/robinhood-in-talks-with-uk-and-eu-regulators' },
+      { score:7, confidence:'medium', justification:'UK is supported trading region (10.25% of traffic per Similarweb). No explicit UK restriction in ToS.', source:'datawallet.com/crypto/hyperliquid-supported-and-restricted-countries (Similarweb data)' }
+    ]
+  },
+  {
+    region: 'Southeast Asia',
+    data: [
+      { score:4, confidence:'low', justification:'Coinbase licensed by MAS in Singapore. Other SEA markets vary widely. Prediction markets not available outside US.', source:'Coinbase global expansion blog 2023 (MAS SG license): coinbase.com/blog/coinbases-global-expansion' },
+      { score:1, confidence:'high', justification:'Robinhood not available in SEA. US, UK, EU accounts only. No regulatory footprint in region.', source:'investingintheweb.com/investment-apps/robinhood-countries/ — confirms US, UK, EU only' },
+      { score:8, confidence:'medium', justification:'Singapore = 6.68% of HL traffic (Similarweb). No KYC. No SEA-specific restriction in ToS. Permissionless access for most of region.', source:'datawallet.com/crypto/hyperliquid-supported-and-restricted-countries (Similarweb data)' }
+    ]
+  },
+  {
+    region: 'Latin America',
+    data: [
+      { score:4, confidence:'medium', justification:'Coinbase launched in Brazil with local fiat (2023); Mexico limited; Argentina crypto-only. Prediction markets US-only.', source:'Coinbase global expansion blog 2023: coinbase.com/blog/coinbases-global-expansion-leading-the-compliant-international-charge-into' },
+      { score:1, confidence:'high', justification:'Robinhood not available in Latin America. US, UK, EU accounts only.', source:'investingintheweb.com/investment-apps/robinhood-countries/' },
+      { score:7, confidence:'low', justification:'No LATAM-specific restriction in ToS. Permissionless access theoretically available. Regulatory clarity varies widely by country.', source:'Hyperliquid ToS §1.5 (only US, Ontario, sanctioned territories listed as restricted)' }
+    ]
+  },
+  {
+    region: 'Africa / MENA',
+    data: [
+      { score:2, confidence:'low', justification:'Most MENA countries not listed as supported. Sanctioned countries (Iran) blocked. No MENA regulatory footprint for prediction markets.', source:'Coinbase user agreement (OFAC sanctions): coinbase.com/legal/user-agreement — no official country list' },
+      { score:1, confidence:'high', justification:'Robinhood not available in Africa or MENA. US, UK, EU accounts only.', source:'investingintheweb.com/investment-apps/robinhood-countries/' },
+      { score:5, confidence:'low', justification:'Most of region technically accessible. Significant OFAC sanctions risk across MENA. Score conservative given 50+ country variance.', source:'Hyperliquid ToS §1.5 — Iran, Syria, and OFAC-sanctioned territories explicitly blocked' }
+    ]
+  },
+  {
+    region: 'Canada',
+    data: [
+      { score:6, confidence:'medium', justification:'Coinbase registered as Restricted Dealer with Canadian Securities Administrators (April 2024). General crypto available. Prediction markets US-only.', source:'CSA registration Apr 2024: investingintheweb.com/blog/coinbase-countries/' },
+      { score:1, confidence:'high', justification:'Robinhood not available in Canada. US, UK, EU accounts only. Prediction markets US-only.', source:'topratedfirms.com/articles/non-resident/robinhood-for-foreign-citizens.aspx' },
+      { score:4, confidence:'high', justification:'Ontario explicitly restricted in ToS §1.5. Other Canadian provinces not explicitly restricted but compliance risk exists.', source:'Hyperliquid Terms of Use §1.5: app.hyperliquid.xyz/terms' }
+    ]
+  },
+  {
+    region: 'Australia',
+    data: [
+      { score:5, confidence:'medium', justification:'Coinbase available in Australia for general crypto. Favorable regulatory environment. Prediction markets US-only; no AU launch announced.', source:'Coinbase global expansion blog; btcc.com citing AU availability' },
+      { score:1, confidence:'high', justification:'Robinhood not available in Australia. US, UK, EU accounts only.', source:'investingintheweb.com/investment-apps/robinhood-countries/' },
+      { score:7, confidence:'medium', justification:'Australia listed as supported trading region on Hyperliquid. No explicit AU restriction in ToS. ASIC has not banned access.', source:'coinworldstory.com/hyperliquid-supported-restricted-countries/ — lists AU as supported' }
+    ]
+  }
+];
+
+/* ══════════════════════════════════════════════════════════
+   HELPERS
+   ══════════════════════════════════════════════════════════ */
+function wScore(p) {
+  var t = 0, keys = Object.keys(W);
+  for (var i = 0; i < keys.length; i++) t += (p.scores[keys[i]] || 0) * W[keys[i]] * 10;
+  return t;
+}
+
+function grade(s) {
+  if (s >= 75) return { label:'A', color:'#065f46', bg:'#d1fae5' };
+  if (s >= 60) return { label:'B', color:'#1e40af', bg:'#dbeafe' };
+  if (s >= 45) return { label:'C', color:'#92400e', bg:'#fef3c7' };
+  return              { label:'D', color:'#991b1b', bg:'#fee2e2' };
+}
+
+function pillHtml(text) {
+  var t = (text||'').toLowerCase();
+  var cls = 'pill-b';
+  if (t==='yes'||t==='high') cls='pill-g';
+  else if (t==='no'||t==='none') cls='pill-r';
+  else if (t==='low'||t==='medium') cls='pill-a';
+  return '<span class="pill '+cls+'">'+text+'</span>';
+}
+
+function tierBadge(tier) {
+  var map = { v:'<span class="tier tier-v">Verified</span>', d:'<span class="tier tier-d">Derived</span>', a:'<span class="tier tier-a">Analytical</span>' };
+  return map[tier] || '';
+}
+
+/* confBadge removed — confidence levels simplified away */
+
+function mrow(k, v) {
+  return '<div class="mrow"><span class="mrow-k">'+k+'</span><span class="mrow-v">'+v+'</span></div>';
+}
+
+function sortedByScore() {
+  return PLATFORMS.slice().sort(function(a,b){ return wScore(b)-wScore(a); });
+}
+
+function hmCellStyle(score, confidence) {
+  var opacity = confidence==='high' ? 1 : confidence==='medium' ? 0.82 : 0.62;
+  if (score >= 8) return { bg:'rgba(5,150,105,'+opacity+')',    fg:'#fff',    dot:'#a7f3d0' };
+  if (score >= 6) return { bg:'rgba(16,185,129,'+opacity+')',   fg:'#fff',    dot:'#d1fae5' };
+  if (score >= 4) return { bg:'rgba(245,158,11,'+opacity+')',   fg:'#fff',    dot:'#fde68a' };
+  if (score >= 2) return { bg:'rgba(239,68,68,'+opacity+')',    fg:'#fff',    dot:'#fecaca' };
+  return                  { bg:'rgba(107,114,128,'+opacity+')', fg:'#fff',    dot:'#e5e7eb' };
+}
+
+/* ══════════════════════════════════════════════════════════
+   RENDER: VERDICT
+   ══════════════════════════════════════════════════════════ */
+function renderVerdict() {
+  var el = document.getElementById('verdict-row'); if (!el) return;
+  var sorted = sortedByScore();
+  var ranks = ['#c2a02b','#6b7280','#9ca3af'];
+  var html = '';
+  sorted.forEach(function(p, i) {
+    var note = p.isBenchmark ? ' · Architecture Benchmark' : '';
+    html += '<div class="verdict-chip">';
+    html += '<span class="v-rank" style="color:'+ranks[i]+';">#'+(i+1)+'</span>';
+    html += '<div><div class="v-name" style="color:'+p.color+'">'+p.name+'</div>';
+    html += '<div class="v-sub">'+wScore(p).toFixed(1)+' / 100'+note+'</div></div></div>';
+  });
+  el.innerHTML = html;
+}
+
+/* ══════════════════════════════════════════════════════════
+   RENDER: SCORECARDS
+   ══════════════════════════════════════════════════════════ */
+function renderScorecards() {
+  var el = document.getElementById('scorecard-grid'); if (!el) return;
+  var html = '';
+  PLATFORMS.forEach(function(p) {
+    var total = wScore(p), g = grade(total);
+    html += '<div class="sc">';
+    html += '<div class="sc-topbar" style="background:'+p.color+'"></div>';
+    html += '<div class="sc-body">';
+    html += '<div class="sc-name" style="color:'+p.color+'">'+p.name+'</div>';
+    html += '<div class="sc-type">'+p.type+'</div>';
+    if (p.isBenchmark) {
+      html += '<div class="sc-benchmark">★ Included as liquidity &amp; architecture benchmark — not a directly comparable mature prediction market.</div>';
+    }
+    html += '<div class="sc-score-row">';
+    html += '<span class="sc-score-big" style="color:'+p.color+'">'+total.toFixed(1)+'</span>';
+    html += '<span class="sc-score-den">/100</span>';
+    html += '<span class="sc-grade" style="color:'+g.color+';background:'+g.bg+'">'+g.label+'</span>';
+    html += '</div>';
+    html += '<div class="sc-dims">';
+    DIMS.forEach(function(d) {
+      var val = p.scores[d.key] || 0;
+      var src = (p.dimSources && p.dimSources[d.key]) ? p.dimSources[d.key] : '';
+      html += '<div class="dim-row">';
+      html += '<div class="dim-hdr">';
+      html += '<span class="dim-label">'+d.label+'</span>';
+      html += '<span class="dim-score" style="color:'+d.color+'">'+val.toFixed(1)+'<span style="font-size:8px;color:#b0b7c8;font-weight:400">/10</span></span>';
+      html += '</div>';
+      html += '<div class="dim-track"><div class="dim-fill" style="width:'+(val*10)+'%;background:'+d.color+'"></div></div>';
+      if (src) html += '<div class="dim-src-line"><span class="tier tier-a" style="font-size:7px;padding:1px 4px;flex-shrink:0">Analytical</span><span>'+src+'</span></div>';
+      html += '</div>';
+    });
+    html += '</div>';
+    html += '<div class="sc-footnote">† Evidence Maturity = resolved data availability, not real-time accuracy · All dimensions = analyst judgment (ANALYTICAL)</div>';
+    html += '<div class="sc-badges">';
+    (p.badges||[]).forEach(function(b) {
+      html += '<span class="badge" style="color:'+p.color+';border-color:'+p.color+'44;background:'+p.color+'0d">'+b+'</span>';
+    });
+    html += '</div></div></div>';
+  });
+  el.innerHTML = html;
+}
+
+/* ══════════════════════════════════════════════════════════
+   RENDER: COMPOSITE BARS
+   ══════════════════════════════════════════════════════════ */
+function renderCompositeBars() {
+  var el = document.getElementById('composite-bars'); if (!el) return;
+  var sorted = sortedByScore();
+  var html = '';
+  sorted.forEach(function(p) {
+    var s = wScore(p);
+    var bench = p.isBenchmark ? ' <span style="font-size:9px;opacity:.6">(benchmark)</span>' : '';
+    html += '<div class="bc-row"><div class="bc-label">'+p.name+bench+'</div>';
+    html += '<div class="bc-track"><div class="bc-fill" style="width:'+s+'%;background:'+p.color+'">'+s.toFixed(1)+'</div></div></div>';
+  });
+  el.innerHTML = html;
+}
+
+/* ══════════════════════════════════════════════════════════
+   RENDER: DIM SVG (grouped bar)
+   ══════════════════════════════════════════════════════════ */
+function renderDimSvg() {
+  var svg = document.getElementById('dim-svg'); if (!svg) return;
+  var W2=440,H=200,pL=14,pR=8,pT=8,pB=38;
+  var cW=W2-pL-pR, cH=H-pT-pB;
+  var gW=cW/DIMS.length, bW=gW/(PLATFORMS.length+1);
+  var html='';
+  for (var t=0;t<=10;t+=2) {
+    var y=pT+cH-(t/10)*cH;
+    html+='<line x1="'+pL+'" y1="'+y.toFixed(1)+'" x2="'+(W2-pR)+'" y2="'+y.toFixed(1)+'" stroke="#e4e7ed" stroke-width="1"/>';
+    html+='<text x="'+(pL-2)+'" y="'+(y+3).toFixed(1)+'" text-anchor="end" fill="#b0b7c8" font-family="IBM Plex Mono,monospace" font-size="8">'+t+'</text>';
+  }
+  DIMS.forEach(function(d,di) {
+    var gx=pL+di*gW;
+    var lbl=d.abbr||d.label;
+    html+='<text x="'+(gx+gW/2).toFixed(1)+'" y="'+(H-pB+13)+'" text-anchor="middle" fill="#7a8194" font-family="IBM Plex Mono,monospace" font-size="8">'+lbl+'</text>';
+    PLATFORMS.forEach(function(p,pi) {
+      var val=(p.scores&&p.scores[d.key])||0;
+      var bx=gx+(pi+0.5)*bW;
+      var bh=(val/10)*cH;
+      var by=pT+cH-bh;
+      html+='<rect x="'+bx.toFixed(1)+'" y="'+by.toFixed(1)+'" width="'+(bW*.78).toFixed(1)+'" height="'+bh.toFixed(1)+'" rx="2" fill="'+p.color+'" fill-opacity="0.85"/>';
+    });
+  });
+  svg.innerHTML=html;
+  var leg=document.getElementById('dim-legend'); if (!leg) return;
+  var lhtml='';
+  PLATFORMS.forEach(function(p) {
+    var b=p.isBenchmark?' (benchmark)':'';
+    lhtml+='<div class="rl-item"><div class="rl-swatch" style="background:'+p.color+'"></div>'+p.name+b+'</div>';
+  });
+  leg.innerHTML=lhtml;
+}
+
+/* ══════════════════════════════════════════════════════════
+   RENDER: RADAR SVG
+   ══════════════════════════════════════════════════════════ */
+function renderRadar() {
+  var svg=document.getElementById('radar-svg'); if (!svg) return;
+  var cx=250,cy=148,r=108,n=DIMS.length,levels=5;
+  var html='';
+  for (var l=1;l<=levels;l++) {
+    var lr=(r*l)/levels, pts=[];
+    for (var i=0;i<n;i++) { var a=(Math.PI*2*i/n)-Math.PI/2; pts.push((cx+lr*Math.cos(a)).toFixed(1)+','+(cy+lr*Math.sin(a)).toFixed(1)); }
+    html+='<polygon points="'+pts.join(' ')+'" fill="none" stroke="#e4e7ed" stroke-width="1"/>';
+  }
+  for (var i=0;i<n;i++) {
+    var a=(Math.PI*2*i/n)-Math.PI/2;
+    var x2=cx+r*Math.cos(a), y2=cy+r*Math.sin(a);
+    html+='<line x1="'+cx+'" y1="'+cy+'" x2="'+x2.toFixed(1)+'" y2="'+y2.toFixed(1)+'" stroke="#e4e7ed" stroke-width="1"/>';
+    var lx=cx+(r+20)*Math.cos(a), ly=cy+(r+20)*Math.sin(a);
+    var anchor=lx<cx-4?'end':lx>cx+4?'start':'middle';
+    html+='<text x="'+lx.toFixed(1)+'" y="'+(ly+4).toFixed(1)+'" text-anchor="'+anchor+'" fill="#3d4455" font-family="IBM Plex Mono,monospace" font-size="9">'+DIMS[i].abbr+'</text>';
+  }
+  var ops=[0.13,0.1,0.11];
+  PLATFORMS.forEach(function(p,pi) {
+    var pts2=[];
+    for (var di=0;di<n;di++) {
+      var val=(p.scores&&p.scores[DIMS[di].key])||0;
+      var a2=(Math.PI*2*di/n)-Math.PI/2;
+      pts2.push((cx+r*(val/10)*Math.cos(a2)).toFixed(1)+','+(cy+r*(val/10)*Math.sin(a2)).toFixed(1));
+    }
+    html+='<polygon points="'+pts2.join(' ')+'" fill="'+p.color+'" fill-opacity="'+ops[pi]+'" stroke="'+p.color+'" stroke-width="2"/>';
+  });
+  svg.innerHTML=html;
+  var leg=document.getElementById('radar-legend'); if (!leg) return;
+  var lhtml='';
+  PLATFORMS.forEach(function(p) {
+    var b=p.isBenchmark?' (benchmark)':'';
+    lhtml+='<div class="rl-item"><div class="rl-swatch" style="background:'+p.color+'"></div>'+p.name+b+'</div>';
+  });
+  leg.innerHTML=lhtml;
+}
+
+/* ══════════════════════════════════════════════════════════
+   RENDER: TABLE
+   ══════════════════════════════════════════════════════════ */
+var tblState = { col:'score', dir:'desc' };
+function tblVal(p,col) {
+  if (col==='name') return p.name;
+  if (col==='score') return wScore(p);
+  if (col==='regulated') return p.regulated?1:0;
+  if (col==='jurisdictions') return p.jurisdictions||0;
+  if (col==='kyc') return p.kyc?1:0;
+  if (col==='vol') return p.id==='hyperliquid'?3800000000:(p.id==='coinbase'?42000000:8500000);
+  if (col==='markets') return parseInt((p.activeMarkets||'0').replace(/\D/g,''))||0;
+  if (col==='api') return p.apiAvailable?1:0;
+  if (col==='composability') { var c=(p.composability||'').toLowerCase(); return c==='high'?3:c==='low'?1:0; }
+  if (col==='settlement') return p.settlement||'';
+  return '';
+}
+
+function renderTable() {
+  var tbody=document.getElementById('table-body'); if (!tbody) return;
+  var sorted=PLATFORMS.slice().sort(function(a,b){
+    var va=tblVal(a,tblState.col), vb=tblVal(b,tblState.col);
+    if (typeof va==='string'){va=va.toLowerCase();vb=vb.toLowerCase();}
+    if (va<vb) return tblState.dir==='asc'?-1:1;
+    if (va>vb) return tblState.dir==='asc'?1:-1;
+    return 0;
+  });
+  var html='';
+  sorted.forEach(function(p) {
+    var s=wScore(p);
+    var compLow=(p.composability||'').toLowerCase();
+    var compPill=compLow==='high'?pillHtml('High'):compLow==='none'?pillHtml('None'):pillHtml('Low');
+    var bTag=p.isBenchmark?'<span style="font-family:IBM Plex Mono,monospace;font-size:8px;color:#5b21b6;background:#ede9fe;border:1px solid #c4b5fd;border-radius:3px;padding:1px 5px;margin-left:5px;vertical-align:middle">★ benchmark</span>':'';
+    var jLabel=p.isBenchmark?p.jurisdictions+'+ (perp DEX)':'US only';
+    html+='<tr>';
+    html+='<td><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:'+p.color+';margin-right:8px;vertical-align:middle"></span>'+p.name+bTag+'</td>';
+    html+='<td class="td-mono" style="color:'+p.color+';font-weight:700">'+s.toFixed(1)+'</td>';
+    html+='<td>'+pillHtml(p.regulated?'Yes':'No')+'</td>';
+    html+='<td class="td-mono">'+jLabel+'</td>';
+    html+='<td>'+pillHtml(p.kyc?'Yes':'No')+'</td>';
+    html+='<td class="td-mono" style="font-size:10.5px">'+p.dailyVolume+'<br><span style="color:#b0b7c8;font-size:8.5px">'+tierBadge(p.dailyVolumeTier)+'</span></td>';
+    html+='<td class="td-mono">'+p.activeMarkets+'</td>';
+    html+='<td>'+pillHtml(p.apiAvailable?'Yes':'No')+'</td>';
+    html+=''+'<td>'+compPill+'</td>';
+    html+='<td style="font-size:11px;color:#7a8194;max-width:130px">'+p.settlement+'</td>';
+    html+='</tr>';
+  });
+  tbody.innerHTML=html;
+  document.querySelectorAll('#main-table th[data-col]').forEach(function(th) {
+    th.classList.remove('sort-asc','sort-desc');
+    if (th.getAttribute('data-col')===tblState.col) th.classList.add(tblState.dir==='asc'?'sort-asc':'sort-desc');
+  });
+}
+
+function initTableSort() {
+  document.querySelectorAll('#main-table th[data-col]').forEach(function(th) {
+    th.addEventListener('click', function() {
+      var col=th.getAttribute('data-col'); if (!col) return;
+      if (tblState.col===col) tblState.dir=tblState.dir==='asc'?'desc':'asc';
+      else { tblState.col=col; tblState.dir='desc'; }
+      renderTable();
+    });
+  });
+}
+
+/* ══════════════════════════════════════════════════════════
+   RENDER: HEATMAP (sourced, with tooltips)
+   ══════════════════════════════════════════════════════════ */
+function renderHeatmap() {
+  var container=document.getElementById('heatmap-container'); if (!container) return;
+  var html='<table class="hm-tbl"><thead><tr><th class="hm-th-blank"></th>';
+  PLATFORMS.forEach(function(p) {
+    html+='<th class="hm-th" style="color:'+p.color+'">'+p.name+(p.isBenchmark?' ★':'')+'</th>';
+  });
+  html+='</tr></thead><tbody>';
+
+  GEO.forEach(function(row) {
+    html+='<tr><td class="hm-row-lbl">'+row.region+'</td>';
+    row.data.forEach(function(cell, ci) {
+      var p=PLATFORMS[ci];
+      var st=hmCellStyle(cell.score, cell.confidence);
+      html+='<td style="background:'+st.bg+';border-radius:5px;vertical-align:top;padding:7px 9px;min-width:110px">';
+      html+='<div style="font-family:Libre Baskerville,serif;font-size:16px;font-weight:700;color:'+st.fg+';line-height:1">'+cell.score+'</div>';
+      html+='<div style="font-family:IBM Plex Mono,monospace;font-size:7px;color:'+st.fg+';opacity:0.78;margin-top:4px;line-height:1.45">'+cell.justification+'</div>';
+      html+='<div style="font-family:IBM Plex Mono,monospace;font-size:6.5px;color:'+st.fg+';opacity:0.52;margin-top:3px;line-height:1.3">Source: '+cell.source+'</div>';
+      html+='</td>';
+    });
+    html+='</tr>';
+  });
+  html+='</tbody></table>';
+  container.innerHTML=html;
+
+  /* Legend — score bands only, confidence dots removed */
+  var leg=document.getElementById('hm-legend');
+  if (leg) {
+    var lhtml='<span style="font-family:IBM Plex Mono,monospace;font-size:8.5px;color:#7a8194;margin-right:8px">Score band:</span>';
+    var bands=[{score:9,label:'9–10: Full regulated access'},{score:7,label:'7–8: Accessible w/ friction'},{score:5,label:'5–6: Platform only'},{score:3,label:'3–4: Limited access'},{score:1,label:'1–2: Blocked'}];
+    bands.forEach(function(b) {
+      var st=hmCellStyle(b.score,'high');
+      lhtml+='<div class="hm-leg-item"><div class="hm-swatch" style="background:'+st.bg+'"></div>'+b.label+'</div>';
+    });
+    leg.innerHTML=lhtml;
+  }
+  var fn=document.getElementById('hm-footnote');
+  if (fn) fn.innerHTML='Scores reflect prediction market / event contract access — not general crypto platform availability. · All scores = ANALYTICAL tier. · Sources displayed inline per cell. · Reference date Q1 2025. Primary sources: Coinbase Newsroom; Robinhood Help Center; Hyperliquid ToS §1.5; Finance Magnates; NFA registration database (nfa.futures.org).';
+}
+
+/* ══════════════════════════════════════════════════════════
+   RENDER: LIVE DATA PANEL
+   ══════════════════════════════════════════════════════════ */
+function renderHlFallback(reason) {
+  var el=document.getElementById('hl-body'); if (!el) return;
+  var badge=document.getElementById('hl-badge'); if (badge) { badge.textContent='Fallback'; badge.className='live-badge badge-curated'; }
+  var fe=document.getElementById('live-freshness'); if (fe) fe.textContent='HL: Curated fallback · CB + RH: Curated Q1 2025';
+  el.innerHTML=
+    mrow('Est. 24h Perp Volume','~$3.8B (est.)')+
+    mrow('Active Perp Markets','~140')+
+    mrow('HLP Vault TVL (est.)','~$350M')+
+    mrow('Data source','CoinGecko / analyst estimate')+
+    '<div class="live-note" style="margin-top:8px"><strong>API unavailable:</strong> '+(reason||'Network error')+'<br>Showing curated fallback. Source: CoinGecko / on-chain estimates.</div>';
+}
+
+function fetchHyperliquid() {
+  try {
+    fetch('https://api.hyperliquid.xyz/info',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'metaAndAssetCtxs'})})
+    .then(function(res){if(!res.ok) throw new Error('HTTP '+res.status); return res.json();})
+    .then(function(data){
+      try {
+        var el=document.getElementById('hl-body'); if (!el) return;
+        if (!Array.isArray(data)||data.length<2) throw new Error('Unexpected response');
+        var meta=(data[0]&&data[0].universe)?data[0].universe:[];
+        var ctxs=data[1]||[];
+        var vol=0;
+        ctxs.forEach(function(c){if(c&&c.dayNtlVlm){var v=parseFloat(c.dayNtlVlm);if(!isNaN(v))vol+=v;}});
+        var mktCount=meta.length||ctxs.length||0;
+        var ts=new Date().toLocaleTimeString();
+        var badge=document.getElementById('hl-badge'); if(badge){badge.textContent='LIVE · '+ts;badge.className='live-badge badge-live';}
+        var fe=document.getElementById('live-freshness'); if(fe) fe.textContent='HL: Live API · CB + RH: Curated Q1 2025';
+        el.innerHTML=
+          mrow('24h Perp Volume (on-chain)',vol>0?'$'+(vol/1e6).toFixed(0)+'M (live)':'Calculating…')+
+          mrow('Active Perp Markets',mktCount||'N/A')+
+          mrow('Data source','api.hyperliquid.xyz · public REST')+
+          mrow('KYC required','None (permissionless)')+
+          '<div class="live-note" style="margin-top:8px">Volume = perp DEX trades, <strong>not prediction markets</strong>. HL prediction layer is nascent. HL is an architecture benchmark only.</div>';
+      } catch(e){ renderHlFallback('Parse error: '+e.message); }
+    })
+    .catch(function(e){ renderHlFallback('Network: '+e.message); });
+  } catch(e){ renderHlFallback(e.message); }
+}
+
+function renderCoinbaseCurated() {
+  var el=document.getElementById('cb-body'); if (!el) return;
+  function msrc(badge,txt){return '<div class="mrow-src">'+tierBadge(badge)+' '+txt+'</div>';}
+  el.innerHTML=
+    mrow('Event Contract Vol (est.)','~$25M–$60M / day')+msrc('d','No official disclosure &middot; Bloomberg-anchored analyst estimate &middot; wide interval')+
+    mrow('Active Event Markets','~180 (via Kalshi)')+msrc('d','Kalshi public market listing at launch &middot; Kalshi.com')+
+    mrow('Registered Users','110M+')+msrc('v','Coinbase Q4 2024 Earnings &middot; investor.coinbase.com')+
+    mrow('Regulatory Status','CFTC FCM + Kalshi DCM')+msrc('v','Coinbase Newsroom Dec 2025 &middot; CFTC registration database')+
+    mrow('Public API','Yes (Advanced Trade API)')+msrc('v','docs.cdp.coinbase.com');
+}
+
+function renderRobinhoodCurated() {
+  var el=document.getElementById('rh-body'); if (!el) return;
+  function msrc(badge,txt){return '<div class="mrow-src">'+tierBadge(badge)+' '+txt+'</div>';}
+  el.innerHTML=
+    mrow('Event Contract Vol (est.)','~$10M–$50M / day')+msrc('d','Derived from 12B contracts FY2025 (mgmt commentary) &middot; contracts &ne; dollar vol &middot; wide interval')+
+    mrow('Active Event Markets','~60 (est.)')+msrc('a','Analyst estimate &mdash; no official count &middot; inferred from Kalshi categories at launch')+
+    mrow('Funded Accounts','23M+')+msrc('v','Robinhood Q3 2025 Earnings &middot; investors.robinhood.com')+
+    mrow('PM Users','1M+')+msrc('v','Robinhood Newsroom Nov 2025 &middot; newsroom.aboutrobinhood.com')+
+    mrow('Regulatory Status','CFTC FCM &middot; NFA ID 0424278')+msrc('v','NFA BASIC lookup &middot; nfa.futures.org')+
+    mrow('Public Event API','None (app-only)')+msrc('v','Robinhood Help Center &middot; no event contract API documented');
+}
+
+/* ══════════════════════════════════════════════════════════
+   SIDEBAR NAV + SCROLL SPY
+   ══════════════════════════════════════════════════════════ */
+function initNav() {
+  var links=document.querySelectorAll('.nav-link[data-target]');
+  links.forEach(function(link) {
+    link.addEventListener('click',function(){
+      var t=link.getAttribute('data-target'); if (!t) return;
+      var el=document.getElementById(t); if (el) el.scrollIntoView({behavior:'smooth',block:'start'});
+      links.forEach(function(l){l.classList.remove('active');}); link.classList.add('active');
+    });
+  });
+  var ids=['exec','scorecards','charts','table','geo','live','conclusion','methodology'];
+  window.addEventListener('scroll',function(){
+    var active=ids[0];
+    ids.forEach(function(id){var el=document.getElementById(id);if(el&&el.getBoundingClientRect().top<130)active=id;});
+    links.forEach(function(l){var t=l.getAttribute('data-target');l.classList[t===active?'add':'remove']('active');});
+  },{passive:true});
+}
+
+/* ══════════════════════════════════════════════════════════
+   BOOT
+   ══════════════════════════════════════════════════════════ */
+document.addEventListener('DOMContentLoaded',function(){
+  try{renderVerdict();}         catch(e){console.error('[FX] verdict:',e);}
+  try{renderScorecards();}      catch(e){console.error('[FX] scorecards:',e);}
+  try{renderCompositeBars();}   catch(e){console.error('[FX] bars:',e);}
+  try{renderDimSvg();}          catch(e){console.error('[FX] dimsvg:',e);}
+  try{renderRadar();}           catch(e){console.error('[FX] radar:',e);}
+  try{renderTable();}           catch(e){console.error('[FX] table:',e);}
+  try{initTableSort();}         catch(e){console.error('[FX] tablesort:',e);}
+  try{renderHeatmap();}         catch(e){console.error('[FX] heatmap:',e);}
+  try{renderCoinbaseCurated();} catch(e){console.error('[FX] cb:',e);}
+  try{renderRobinhoodCurated();}catch(e){console.error('[FX] rh:',e);}
+  try{initNav();}               catch(e){console.error('[FX] nav:',e);}
+  try{fetchHyperliquid();}      catch(e){renderHlFallback(e.message);}
+});
+</script>
+</body>
+</html>
